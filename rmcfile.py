@@ -11,6 +11,7 @@ Based on pacfile.py © 2009-2026 Marina Bosi & Richard E. Goldberg
 import numpy as np  # to allow conversion of data blocks to numpy's array object
 
 import codec  # module where the actual PAC coding functions reside(this module only specifies the PAC file format)
+
 from audiofile import AudioFile, CodingParams  # base class
 from bitpack import (  # class for packing data into an array of bytes where each item's number of bits is specified
     BYTESIZE,
@@ -556,6 +557,8 @@ class RMCFile(AudioFile):
         codingParams._stat_band_1_15_count = 0
         codingParams._stat_band_1_20_sum = 0.0
         codingParams._stat_band_1_20_count = 0
+        # NMR cutoff for bit allocation (dB)
+        codingParams.nmr_cutoff = float(self.features.NMR_CUTOFF)
         # Defaults for per-encode-pass state (set properly before second encode)
         codingParams.masking_signals = None
         codingParams.mdct_pred_corrections = None
@@ -675,11 +678,10 @@ class RMCFile(AudioFile):
         corrections = []
         for iCh in range(codingParams.nChannels):
             pred_signal = fullBlockData_[iCh]
-            _pred_active = current_block_type == LONG or current_block_type in (
-                START,
-                STOP,
-                MEDIUM,
-            )
+            # Predict on LONG + all transition (START/STOP/MEDIUM) blocks; never on
+            # SHORT (the transient core is novel, not repeatable). HF prediction is
+            # gated separately by PRED_MAX_FREQ_HZ in the per-band enable loop.
+            _pred_active = current_block_type != SHORT
             if self.features.PREDICTION and _pred_active:
                 # Determine block-specific MDCT dimensions
                 if current_block_type != LONG:
@@ -744,6 +746,11 @@ class RMCFile(AudioFile):
                             continue
                         lo = sfBands_pred.lowerLine[iBand]
                         hi = sfBands_pred.upperLine[iBand] + 1
+                        if self.features.PRED_MAX_FREQ_HZ is not None:
+                            # band lower-edge frequency for this block's MDCT grid
+                            freq_lo = lo * codingParams.sampleRate / (2 * halfN_t)
+                            if freq_lo >= self.features.PRED_MAX_FREQ_HZ:
+                                continue
                         orig_band = np.abs(mdct_X[lo:hi])
                         res_band = np.abs(residual_full[lo:hi])
                         orig_rms = (

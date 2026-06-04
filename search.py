@@ -72,7 +72,7 @@ FRACTIONAL_CENTER_IDX = 2
 
 def get_best_region(
     mdct_X, input_pcm, coding_params, buffer, block_type=LONG,
-    cascade_a=None, cascade_b=None, sfBands=None
+    cascade_a=None, cascade_b=None, sfBands=None,
 ):
     """Select the best prediction region using per-band complex (MDCT+MDST) gains."""
     halfN = coding_params.nMDCTLines
@@ -225,8 +225,9 @@ def get_best_region(
         buf_slice = buffer[s0:s1]
 
         _vlen = len(buf_slice) - _filter_len + 1
-        xcorr       = _irfft(_rfft(buf_slice,      n=_fft_n) * np.conj(_F_xcorr), n=_fft_n)[:_vlen]
-        power_xcorr = _irfft(_rfft(buf_slice**2,   n=_fft_n) * np.conj(_F_wsq),   n=_fft_n)[:_vlen]
+        BUF = _rfft(buf_slice, n=_fft_n)
+        xcorr       = _irfft(BUF * np.conj(_F_xcorr), n=_fft_n)[:_vlen]
+        power_xcorr = _irfft(_rfft(buf_slice**2, n=_fft_n) * np.conj(_F_wsq), n=_fft_n)[:_vlen]
 
         # Slice-relative offset k → absolute buffer offset k + s0.
         offsets = np.arange(search_start, search_end + 1)
@@ -244,7 +245,8 @@ def get_best_region(
 
         if not np.any(np.isfinite(scores)):
             continue
-        primary_offset = int(offsets[int(np.argmax(scores))])
+        peak_idx = int(np.argmax(scores))
+        primary_offset = int(offsets[peak_idx])
 
         def evaluate_offset(sample_offset: int):
             k_off = sample_offset - s0
@@ -261,7 +263,9 @@ def get_best_region(
     best_range = max(
         results.keys(), key=lambda x: (results[x].get("score", 0.0), -results[x]["mse"])
     )
+
     best = results[best_range]
+
     return (
         best_range,
         best["pcm_residual"],

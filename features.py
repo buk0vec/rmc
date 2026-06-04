@@ -12,7 +12,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class RMCFeatures:
     # Use entropy coding to compress mantissas
-    ENTROPY_CODING: bool = False
+    ENTROPY_CODING: bool = True
     # transient-driven SHORT blocks; False = all LONG
     BLOCK_SWITCHING: bool = False
     # rhythmic prediction search; False = no prediction
@@ -28,3 +28,9 @@ class RMCFeatures:
     # Maximum SFB index (exclusive) eligible for prediction; None = all bands.
     # Bands >= PRED_MAX_SFB are never predicted.
     PRED_MAX_SFB: int | None = None
+    # Frequency-based prediction cutoff (Hz): bands whose lower edge is at/above
+    # this frequency are never predicted.
+    PRED_MAX_FREQ_HZ: float | None = 8000.0
+    # Per-band NMR cutoff (dB): stop allocating to a band once its NMR reaches this
+    # targe.
+    NMR_CUTOFF: float = -18.0

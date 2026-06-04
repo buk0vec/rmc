@@ -62,6 +62,8 @@ def Decode(
                     codingParams.nScaleBits, bitAlloc[iBand])
             iMant += nLines
         mdctLine /= rescaleLevel
+        if mdct_pred is not None:
+            mdctLine += mdct_pred
         return WindowForBlockType(MEDIUM, N_long, N_short,
                                   cascade_a=ca, cascade_b=cb) * IMDCT(mdctLine, ca, cb)
 
@@ -206,7 +208,7 @@ def EncodeSingleChannel(data, codingParams):
         bitBudget -= codingParams._block_overhead
         bitBudget = max(bitBudget, 0)
 
-        bitAlloc_s = BitAlloc(bitBudget, maxMantBits, sfBands.nBands, sfBands.nLines, SMRs)
+        bitAlloc_s = BitAlloc(bitBudget, maxMantBits, sfBands.nBands, sfBands.nLines, SMRs, getattr(codingParams, "nmr_cutoff", -1e9))
         scaleFactor_s = np.empty(sfBands.nBands, dtype=np.uint64)
         nMant = halfN
         for iBand in range(sfBands.nBands):
@@ -255,7 +257,7 @@ def EncodeSingleChannel(data, codingParams):
         bitBudget -= codingParams._block_overhead
         bitBudget = max(int(bitBudget), 0)
 
-        bitAlloc_m = BitAlloc(bitBudget, maxMantBits, sfBands.nBands, sfBands.nLines, SMRs)
+        bitAlloc_m = BitAlloc(bitBudget, maxMantBits, sfBands.nBands, sfBands.nLines, SMRs, getattr(codingParams, "nmr_cutoff", -1e9))
         scaleFactor_m = np.empty(sfBands.nBands, dtype=np.uint64)
         nMant = halfN
         for iBand in range(sfBands.nBands):
@@ -307,7 +309,7 @@ def EncodeSingleChannel(data, codingParams):
         bitBudget -= codingParams._block_overhead
         bitBudget = max(int(bitBudget), 0)
 
-        bitAlloc_t = BitAlloc(bitBudget, maxMantBits, sfBands.nBands, sfBands.nLines, SMRs)
+        bitAlloc_t = BitAlloc(bitBudget, maxMantBits, sfBands.nBands, sfBands.nLines, SMRs, getattr(codingParams, "nmr_cutoff", -1e9))
         scaleFactor_t = np.empty(sfBands.nBands, dtype=np.uint64)
         nMant = halfN
         for iBand in range(sfBands.nBands):
@@ -362,7 +364,8 @@ def EncodeSingleChannel(data, codingParams):
             sfBands_long,
         )
         bitAlloc = BitAlloc(
-            bitBudget, maxMantBits, sfBands_long.nBands, sfBands_long.nLines, SMRs
+            bitBudget, maxMantBits, sfBands_long.nBands, sfBands_long.nLines, SMRs,
+            getattr(codingParams, "nmr_cutoff", -1e9),
         )
 
         scaleFactor = np.empty(sfBands_long.nBands, dtype=np.uint64)
