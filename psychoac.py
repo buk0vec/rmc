@@ -378,7 +378,7 @@ def CalcSMRs(data, MDCTdata, MDCTscale, sampleRate, sfBands):
 
     mdct = MDCTdata / (2**MDCTscale)
     mdct_mag = np.abs(mdct) ** 2
-    mdct_intensity = 1 / P_w * mdct_mag
+    mdct_intensity = 2 / P_w * mdct_mag
     mdct_spl = SPL(mdct_intensity)
 
     smr = np.zeros(sfBands.nBands)
