@@ -11,7 +11,6 @@ Based on pacfile.py © 2009-2026 Marina Bosi & Richard E. Goldberg
 import numpy as np  # to allow conversion of data blocks to numpy's array object
 
 import codec  # module where the actual PAC coding functions reside(this module only specifies the PAC file format)
-
 from audiofile import AudioFile, CodingParams  # base class
 from bitpack import (  # class for packing data into an array of bytes where each item's number of bits is specified
     BYTESIZE,
@@ -136,11 +135,8 @@ class RMCFile(AudioFile):
             if self.features.ENTROPY_CODING
             else RawMantissaCoder()
         )
-        myParams.entropyCoder_short = (
-            BlockEntropyCoder(14)
-            if self.features.ENTROPY_CODING
-            else RawMantissaCoder()
-        )
+        # SHORT blocks (64 lines) always use raw fixed-width mantissas.
+        myParams.entropyCoder_short = RawMantissaCoder()
         # start w/o all zeroes as data from prior block to overlap-and-add for output
         overlapAndAdd = []
         for _ in range(nChannels):
@@ -486,11 +482,8 @@ class RMCFile(AudioFile):
             if self.features.ENTROPY_CODING
             else RawMantissaCoder()
         )
-        codingParams.entropyCoder_short = (
-            BlockEntropyCoder(14)
-            if self.features.ENTROPY_CODING
-            else RawMantissaCoder()
-        )
+        # SHORT blocks always raw
+        codingParams.entropyCoder_short = RawMantissaCoder()
 
         # RMC extras
         _qn = (60.0 / codingParams.tempo) * codingParams.sampleRate
@@ -578,7 +571,7 @@ class RMCFile(AudioFile):
         N_trans = halfN + halfN_short  # 1152 for AC-2A transitions
 
         # AC-2A: determine block type and cascade dimensions before building analysis windows
-        k_attack = getattr(codingParams, 'next_k_attack', -1)
+        k_attack = getattr(codingParams, "next_k_attack", -1)
 
         _prev = codingParams.prevBlockType
         _rem = codingParams.short_blocks_remaining
