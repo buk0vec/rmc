@@ -293,14 +293,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--pred", action="store_true", help="Enable rhythmic prediction"
     )
-    parser.add_argument("--entropy", action="store_true", help="Enable entropy coding")
+    parser.add_argument(
+        "--no_entropy", action="store_false", help="Disable entropy coding"
+    )
 
     args = parser.parse_args()
 
     features = RMCFeatures(
-        BLOCK_SWITCHING=args.tdbs,
-        PREDICTION=args.pred,
-        ENTROPY_CODING=args.entropy,
+        BLOCK_SWITCHING=args.tdbs, PREDICTION=args.pred, ENTROPY_CODING=args.no_entropy
     )
 
     print_flavor()
